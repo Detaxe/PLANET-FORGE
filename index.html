@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Planet Forge</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="viewport"></div>
+    <div class="scrim scrim-top" aria-hidden="true"></div>
+    <div class="scrim scrim-bottom" aria-hidden="true"></div>
+    <div class="scrim scrim-side" id="side-scrim" hidden aria-hidden="true"></div>
+
+    <div class="studio">
+      <header class="top">
+        <p class="mark">Planet Forge</p>
+        <p id="renderer-note" class="note" hidden>Reduced detail</p>
+        <nav id="shots" class="shots" aria-label="Camera"></nav>
+        <button type="button" id="fly" aria-pressed="false">Fly</button>
+      </header>
+
+      <div class="mid">
+        <div id="types" class="types" role="group" aria-label="World type"></div>
+      </div>
+
+      <footer class="bottom">
+        <div id="kept" class="kept" aria-label="Kept worlds"></div>
+        <div class="bar">
+          <div class="identity">
+            <p id="status" role="status">Forming the surface</p>
+            <h1 id="name">World</h1>
+            <p id="summary"></p>
+            <form id="seed-form">
+              <label for="seed">Seed</label>
+              <input id="seed" name="seed" maxlength="64" autocomplete="off" spellcheck="false" />
+            </form>
+          </div>
+          <div class="actions">
+            <button type="button" id="generate" class="primary">Generate</button>
+            <button type="button" id="vary">Vary</button>
+            <button type="button" id="unusual">Unusual</button>
+            <button type="button" id="keep">Keep</button>
+            <button type="button" id="hold" aria-pressed="false">Hold</button>
+            <button type="button" id="export">Export still</button>
+            <button type="button" id="refine" aria-expanded="false" aria-pressed="false" aria-controls="refine-panel">
+              Refine
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <aside id="refine-panel" hidden aria-label="Refine">
+      <div class="field">
+        <label for="relief">Relief <span id="relief-out">1.00</span></label>
+        <input id="relief" type="range" min="0.45" max="1.8" step="0.05" value="1" />
+      </div>
+      <div class="field">
+        <label for="oceans">Oceans <span id="oceans-out">0.00</span></label>
+        <input id="oceans" type="range" min="-0.45" max="0.45" step="0.01" value="0" />
+      </div>
+      <div class="field">
+        <label for="heat">Heat <span id="heat-out">0.00</span></label>
+        <input id="heat" type="range" min="-0.45" max="0.45" step="0.01" value="0" />
+      </div>
+      <div class="field">
+        <label for="moisture">Moisture <span id="moisture-out">0.00</span></label>
+        <input id="moisture" type="range" min="-0.45" max="0.45" step="0.01" value="0" />
+      </div>
+      <div class="field">
+        <label for="air">Air <span id="air-out">1.00</span></label>
+        <input id="air" type="range" min="0.15" max="1.8" step="0.01" value="1" />
+      </div>
+      <div class="field">
+        <label for="clouds">Clouds <span id="clouds-out">1.00</span></label>
+        <input id="clouds" type="range" min="0" max="1.7" step="0.01" value="1" />
+      </div>
+      <div class="field">
+        <label for="exposure">Exposure <span id="exposure-out">1.05</span></label>
+        <input id="exposure" type="range" min="0.55" max="1.7" step="0.01" value="1.05" />
+      </div>
+      <div class="field">
+        <label for="nebula">Nebula <span id="nebula-out">1.00</span></label>
+        <input id="nebula" type="range" min="0" max="1.6" step="0.01" value="1" />
+      </div>
+      <div class="field">
+        <label for="stars">Stars <span id="stars-out">1.00</span></label>
+        <input id="stars" type="range" min="0" max="1.6" step="0.01" value="1" />
+      </div>
+      <div class="field">
+        <label for="time">Time <span id="time-out">Morning</span></label>
+        <input id="time" type="range" min="0" max="1" step="0.01" value="0.32" />
+      </div>
+      <div class="field">
+        <label for="azimuth">Sun azimuth <span id="azimuth-out">0.55</span></label>
+        <input id="azimuth" type="range" min="0" max="6.28" step="0.01" value="0.55" />
+      </div>
+      <div class="field">
+        <label for="eclipse">Eclipse <span id="eclipse-out">0.00</span></label>
+        <input id="eclipse" type="range" min="0" max="1" step="0.01" value="0" />
+      </div>
+      <div class="field">
+        <label for="rings">Rings</label>
+        <select id="rings">
+          <option value="auto">As generated</option>
+          <option value="on">Present</option>
+          <option value="off">Absent</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="moons">Moons</label>
+        <select id="moons">
+          <option value="auto">As generated</option>
+          <option value="0">None</option>
+          <option value="1">One</option>
+          <option value="2">Two</option>
+        </select>
+      </div>
+      <label class="check" for="spin"><input id="spin" type="checkbox" /> Spin</label>
+    </aside>
+
+    <div id="compare" hidden>
+      <img id="compare-image" alt="Held frame" />
+      <div class="compare-tools">
+        <label for="wipe">Wipe</label>
+        <input id="wipe" type="range" min="0" max="100" value="50" />
+        <button type="button" id="recall">Recall</button>
+        <button type="button" id="release">Release</button>
+      </div>
+    </div>
+
+    <p id="fail" class="fail" hidden>This browser can't start the renderer. Planet Forge needs WebGL2.</p>
+    <noscript><p class="fail">Planet Forge needs JavaScript to render a world.</p></noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
