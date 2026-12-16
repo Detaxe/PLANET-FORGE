@@ -57,6 +57,7 @@ vec3 inscatter(vec3 ro, vec3 rd) {
   float t0 = max(hitA.x, 0.0);
   float t1 = hitA.y;
   vec2 hitP = raySphere(ro, rd, uRp);
+  float hitsPlanet = hitP.x > 0.0 && hitP.x < hitA.y ? 1.0 : 0.0;
   if (hitP.x > 0.0) t1 = min(t1, hitP.x);
   if (t1 <= t0) return vec3(0.0);
 
@@ -87,5 +88,5 @@ vec3 inscatter(vec3 ro, vec3 rd) {
     vec3 tau = exp(-(uBetaR * (odR + sod.x) + uBetaM * (odM + sod.y)));
     total += (uBetaR * dR * pR + uBetaM * dM * pM) * tau * stepLen;
   }
-  return total * uAtmoStrength * 28.0;
+  return total * uAtmoStrength * mix(14.0, 2.2, hitsPlanet);
 }

@@ -231,6 +231,7 @@ function applyShot(id: ShotId) {
   engine.rig.go(frame.pos, frame.target)
   flyBtn.setAttribute('aria-pressed', 'false')
   activeShot = id
+  for (const [shot, button] of shotButtons) button.setAttribute('aria-pressed', String(shot === id))
   syncControls()
 }
 

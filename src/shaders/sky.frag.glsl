@@ -32,7 +32,7 @@ float starLayer(vec3 rd, float scale, float thresh, float size) {
 
 void main() {
   vec3 rd = normalize(vDir);
-  vec3 col = vec3(0.004, 0.005, 0.008);
+  vec3 col = vec3(0.012, 0.014, 0.022);
 
   float dustCell = hash13(floor(rd * 210.0));
   vec3 gf = fract(rd * 210.0) - 0.5;
@@ -46,7 +46,7 @@ void main() {
     vec3 id = floor(rd * 70.0);
     float h = hash13(id);
     vec3 gf2 = fract(rd * 70.0) - 0.5;
-    stars = smoothstep(0.08, 0.0, length(gf2)) * step(0.96, h) * 1.4;
+    stars = smoothstep(0.18, 0.0, length(gf2)) * step(0.955, h) * 2.4;
   }
   vec3 starTint = mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.86, 0.7), hash13(floor(rd * 40.0)));
   col += starTint * stars * uStars;
@@ -56,8 +56,9 @@ void main() {
   float mask = smoothstep(0.48, 0.78, n);
   vec3 neb = mix(uNebulaA, uNebulaB, n2);
   float band = exp(-pow(abs(dot(rd, normalize(uGalactic))), 2.0) / 0.018);
-  col += neb * mask * 0.55 * uNebula;
-  col += vec3(0.35, 0.4, 0.55) * band * 0.22 * uNebula;
+  col += neb * 0.07 * uNebula;
+  col += neb * mask * 0.42 * uNebula;
+  col += vec3(0.45, 0.5, 0.62) * band * 0.35 * uNebula;
 
   float sunDot = dot(rd, uSunDir);
   float disc = smoothstep(0.99955, 0.99986, sunDot);

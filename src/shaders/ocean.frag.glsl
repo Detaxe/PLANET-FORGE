@@ -30,10 +30,11 @@ void main() {
   float hy = fbm(normalize(dir + b * e) * 16.0 + vec3(uTime * 0.05, 0.0, 0.0));
   N = normalize(N - t * ((hx - h0) / e) * 0.35 - b * ((hy - h0) / e) * 0.35);
 
-  float bed = -1.6;
-  if (uHasBathy > 0.5) {
-    bed = texture2D(uBathy, geoUv(dir)).r * 22.0 - 8.0;
+  if (uHasBathy < 0.5) {
+    gl_FragColor = vec4(0.0);
+    return;
   }
+  float bed = texture2D(uBathy, geoUv(dir)).r * 22.0 - 8.0;
   float depth = clamp(-bed, 0.0, 12.0);
   vec3 water = mix(uShallow, uDeep, smoothstep(0.2, 3.2, depth));
   water = mix(water, uDeep * 0.45, smoothstep(3.0, 8.0, depth));

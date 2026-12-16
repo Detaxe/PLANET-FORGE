@@ -15,5 +15,5 @@ void main() {
   col *= mix(uHorizon, vec3(1.0), clamp(light, 0.0, 1.0));
   vec3 rd = normalize(vWorld - cameraPosition);
   col *= transmittance(cameraPosition, rd, length(vWorld - cameraPosition));
-  gl_FragColor = vec4(col, clamp(d * 0.92, 0.0, 0.95));
+  gl_FragColor = vec4(col, clamp(d * 0.62, 0.0, 0.72));
 }

@@ -45,10 +45,10 @@ function detectQuality(gl: WebGLRenderingContext): Quality {
   const software = /swiftshader|llvmpipe|softpipe|lavapipe/i.test(name)
   if (software) {
     return {
-      seg: 16,
-      maxDepth: 3,
+      seg: 24,
+      maxDepth: 4,
       split: 3.3,
-      budget: 1,
+      budget: 2,
       shadow: 0,
       bloom: false,
       samples: 0,
@@ -138,7 +138,7 @@ export class Forge {
     atmo: uniform(1),
     sunLocal: uniform(new THREE.Vector3()),
     sunColor: uniform(new THREE.Vector3(1, 0.97, 0.92)),
-    sunStrength: uniform(2.7),
+    sunStrength: uniform(3.4),
     time: uniform(0),
     cloudR: uniform(PLANET_RADIUS + 2.6),
     cloudScale: uniform(3),
@@ -443,7 +443,7 @@ export class Forge {
       seg: this.quality.seg,
       maxDepth: this.quality.maxDepth,
       split: this.quality.split,
-      skirt: 3.4,
+      skirt: 6.5,
       budget: this.quality.budget,
     })
     this.planetGroup.add(this.lod.group)
@@ -452,10 +452,7 @@ export class Forge {
     this.syncBodies(planet)
     this.syncAsteroids(planet)
     this.syncRings(planet)
-    this.bathY = 0
-    this.bathData.fill(140)
-    this.bathTex.needsUpdate = true
-    this.oceanMat.uniforms.uHasBathy.value = 0
+    this.fillBathymetry()
     this.planetGroup.rotation.y = 0
     this.planetGroup.rotation.z = planet.obliquity
     this.planetGroup.updateMatrixWorld()
@@ -463,7 +460,7 @@ export class Forge {
 
   frameShot(id: ShotId): ShotFrame {
     const time =
-      id === 'sunrise' ? 0.25 : id === 'sunset' ? 0.75 : id === 'eclipse' ? 0.46 : id === 'polar' ? 0.4 : 0.34
+      id === 'sunrise' ? 0.25 : id === 'sunset' ? 0.75 : id === 'wide' || id === 'eclipse' || id === 'polar' ? 0.46 : 0.36
     const azimuth = id === 'close' ? 0.95 : id === 'coast' ? 1.15 : id === 'range' ? 0.75 : 0.55
     const eclipse = id === 'eclipse' ? 1 : 0
     const q = this.planetGroup.quaternion
@@ -471,32 +468,34 @@ export class Forge {
     let target = new THREE.Vector3(0, 4, 0)
     if (!this.planet) return { pos, target, time, azimuth, eclipse }
 
-    if (id === 'wide') {
-      const peak = this.worldDir(this.planet.features.peak)
-      const side = new THREE.Vector3().crossVectors(peak, new THREE.Vector3(0, 1, 0))
-      if (side.lengthSq() < 1e-4) side.set(1, 0, 0)
-      side.normalize()
-      pos = peak.clone().multiplyScalar(230).addScaledVector(side, 70).add(new THREE.Vector3(0, 90, 0))
-      target = peak.clone().multiplyScalar(8)
-    } else if (id === 'polar') {
-      const pole = new THREE.Vector3(0, 1, 0).applyQuaternion(q).normalize()
-      pos = pole.clone().multiplyScalar(PLANET_RADIUS + 200).add(new THREE.Vector3(36, 0, 24))
-      target = pole.clone().multiplyScalar(PLANET_RADIUS * 0.2)
-    } else if (id === 'sunrise' || id === 'sunset') {
+    if (id === 'wide' || id === 'eclipse') {
       const sun = new THREE.Vector3(...sunDirection(time, azimuth))
       const side = new THREE.Vector3().crossVectors(sun, new THREE.Vector3(0, 1, 0))
       if (side.lengthSq() < 1e-4) side.set(1, 0, 0)
       side.normalize()
-      const radial = sun.clone().multiplyScalar(0.16).add(side).normalize()
-      const placed = this.place(radial, 9, 48, 4)
-      pos = placed.pos
-      target = placed.target
-    } else if (id === 'eclipse') {
-      pos = new THREE.Vector3(90, 70, 250)
-      target = new THREE.Vector3(0, 0, 0)
+      const dist = id === 'eclipse' ? 500 : 560
+      pos = sun.multiplyScalar(dist).addScaledVector(side, id === 'eclipse' ? 40 : 110)
+      pos.y += 36
+      target.set(0, 0, 0)
+    } else if (id === 'polar') {
+      const pole = new THREE.Vector3(0, 1, 0).applyQuaternion(q).normalize()
+      const sun = new THREE.Vector3(...sunDirection(time, azimuth))
+      pos = pole.multiplyScalar(500).addScaledVector(sun, 70)
+      target.set(0, 0, 0)
+    } else if (id === 'sunrise' || id === 'sunset') {
+      const sun = new THREE.Vector3(...sunDirection(time, azimuth)).normalize()
+      const side = new THREE.Vector3().crossVectors(sun, new THREE.Vector3(0, 1, 0))
+      if (side.lengthSq() < 1e-4) side.set(1, 0, 0)
+      side.normalize()
+      const local = side.clone().applyQuaternion(q.clone().invert())
+      const ground = Math.max(0, this.height(local.x, local.y, local.z))
+      const surface = side.clone().multiplyScalar(PLANET_RADIUS + ground)
+      const toSun = sun.clone().addScaledVector(side, -sun.dot(side)).normalize()
+      pos = surface.clone().addScaledVector(side, 24)
+      target = surface.clone().addScaledVector(toSun, 90).addScaledVector(side, 1.5)
     } else {
       const feature = id === 'coast' ? this.planet.features.coast : id === 'horizon' ? this.planet.features.coast : this.planet.features.range
-      const altitude = id === 'horizon' ? 8 : id === 'close' ? 18 : id === 'coast' ? 26 : 34
+      const altitude = id === 'horizon' ? 16 : id === 'close' ? 22 : id === 'coast' ? 28 : 36
       const ahead = id === 'horizon' ? 42 : id === 'close' ? 22 : 36
       const placed = this.place(this.worldDir(feature), altitude, ahead, id === 'horizon' ? 5 : 2)
       pos = placed.pos
@@ -763,7 +762,8 @@ export class Forge {
       this.u.betaM.value.set(planet.atmo.betaM[0] * air, planet.atmo.betaM[1] * air, planet.atmo.betaM[2] * air)
       this.u.hr.value = planet.atmo.hr
       this.u.hm.value = planet.atmo.hm
-      this.u.ra.value = PLANET_RADIUS + planet.atmo.thickness * (0.75 + 0.25 * air)
+      const shell = Math.max(planet.atmo.thickness, 7.2) * (0.82 + 0.18 * air)
+      this.u.ra.value = PLANET_RADIUS + shell
       this.u.atmo.value = planet.atmo.strength
       this.u.cloudCoverage.value = THREE.MathUtils.clamp(planet.clouds.coverage * grade.clouds, 0.02, 0.94)
       this.u.cloudScale.value = planet.clouds.scale
@@ -774,7 +774,6 @@ export class Forge {
       this.skyMat.uniforms.uStars.value = grade.stars
       const kickMul = this.kick > 0 ? 0.76 + 0.24 * (this.kick / 0.85) : 1
       this.gradeMat.uniforms.uExposure.value = grade.exposure * kickMul
-      this.stepBathymetry()
       this.updateMoons(grade.eclipse, advance ? dt : 0)
       if (this.rings) {
         this.ringWorld.copy(this.ringLocal).applyQuaternion(this.planetGroup.quaternion)
@@ -853,7 +852,7 @@ export class Forge {
     const cam = this.rig.pos
     if (cam.lengthSq() < 1) cam.set(0, PLANET_RADIUS + 40, 0)
     const radial = cam.clone().normalize()
-    const limit = Math.max(PLANET_RADIUS + 1.25, PLANET_RADIUS + ground + 1.6)
+    const limit = Math.max(PLANET_RADIUS + 1.4, PLANET_RADIUS + ground + 3.2)
     if (cam.length() < limit) cam.copy(radial.multiplyScalar(limit))
   }
 
@@ -911,11 +910,11 @@ export class Forge {
     ;(this.terrainMat.uniforms.uShadowMatrix.value as THREE.Matrix4).copy(this.shadowMatrix)
   }
 
-  private stepBathymetry() {
-    if (!this.planet || this.bathY >= BATH_H) return
-    const rows = 4
-    const end = Math.min(BATH_H, this.bathY + rows)
-    for (let y = this.bathY; y < end; y++) {
+  private fillBathymetry() {
+    if (!this.planet) return
+    this.bathY = 0
+    const end = BATH_H
+    for (let y = 0; y < end; y++) {
       const lat = (0.5 - (y + 0.5) / BATH_H) * Math.PI
       const cl = Math.cos(lat)
       const sl = Math.sin(lat)

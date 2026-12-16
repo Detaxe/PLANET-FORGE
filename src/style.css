@@ -141,7 +141,7 @@ button.primary[aria-pressed='true'] {
 .top {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 8px 16px;
   flex-wrap: wrap;
 }
 
@@ -169,12 +169,8 @@ button.primary[aria-pressed='true'] {
 }
 
 .types {
-  max-width: 720px;
-}
-
-.mid {
-  display: flex;
-  justify-content: flex-start;
+  flex-basis: 100%;
+  max-width: 880px;
 }
 
 .bottom {
@@ -218,10 +214,12 @@ h1 {
 input[type='text'] {
   width: 168px;
   padding: 8px 0;
-  background: transparent;
+  color: var(--bone);
+  background-color: transparent;
   border: 0;
   border-bottom: 1px solid rgba(244, 239, 230, 0.45);
   border-radius: 0;
+  appearance: none;
 }
 
 .kept {

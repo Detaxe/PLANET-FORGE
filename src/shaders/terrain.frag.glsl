@@ -94,7 +94,7 @@ void main() {
   temp = clamp(temp, 0.0, 1.0);
 
   float wBeach = smoothstep(0.0, 0.08, height) * (1.0 - smoothstep(0.18, 0.7, height)) * (1.0 - smoothstep(0.18, 0.5, slope));
-  float wSnow = clamp(smoothstep(0.34, 0.62, 1.0 - temp) + smoothstep(uIceLat, min(uIceLat + 0.12, 0.99), lat), 0.0, 1.0);
+  float wSnow = clamp(smoothstep(0.72, 0.92, 1.0 - temp) + smoothstep(uIceLat, min(uIceLat + 0.12, 0.99), lat), 0.0, 1.0);
   float wRock = smoothstep(0.22, 0.58, slope) * (1.0 - wSnow * 0.85);
   float wDesert = smoothstep(0.48, 0.75, temp) * (1.0 - humid) * (1.0 - wRock) * (1.0 - wSnow);
   float wForest = smoothstep(0.32, 0.58, temp) * smoothstep(0.42, 0.72, humid) * (1.0 - wRock) * (1.0 - wSnow) * (1.0 - wDesert);
@@ -138,7 +138,7 @@ void main() {
   }
 
   float crack = pow(1.0 - abs(fbm(dir * 8.0) * 2.0 - 1.0), 7.0);
-  float lava = uVolcanism * crack * smoothstep(0.08, 0.55, slope + uVolcanism * 0.2) * (1.0 - wSnow);
+  float lava = smoothstep(0.25, 0.7, uVolcanism) * crack * smoothstep(0.08, 0.55, slope + uVolcanism * 0.2) * (1.0 - wSnow);
   if (uTwilight > 0.5) {
     lava *= smoothstep(0.15, 0.7, dot(dir, uSunLocal));
   }
@@ -148,9 +148,9 @@ void main() {
   float diff = smoothstep(-0.08, 0.22, ndl);
   float waterDim = height < 0.0 ? exp(height * 0.45) : 1.0;
   float cover = cloudShadow(vLocal) * ringShadow(vLocal);
-  float cast = shadeShadow(vWorld, N);
+  float shade = shadeShadow(vWorld, N);
   float eclipse = eclipseAmount(vWorld);
-  diff *= cover * cast * eclipse * waterDim * mix(0.62, 1.0, vAo);
+  diff *= cover * shade * eclipse * waterDim * mix(0.62, 1.0, vAo);
 
   vec3 sunT = transmittance(vWorld, uSunDir, uRa * 3.0);
   vec3 rd = normalize(vWorld - cameraPosition);
@@ -174,8 +174,8 @@ void main() {
 
   vec3 direct = (albedo / 3.14159 + spec) * uSunColor * uSunStrength * diff * sunT;
   float hemi = dot(N, normalize(vWorld)) * 0.5 + 0.5;
-  vec3 ambient = albedo * vec3(0.05, 0.07, 0.10) * hemi * 0.22;
-  ambient += albedo * vec3(0.03, 0.025, 0.02) * (1.0 - hemi) * 0.12;
+  vec3 ambient = albedo * vec3(0.10, 0.13, 0.18) * hemi * 0.55;
+  ambient += albedo * vec3(0.05, 0.04, 0.03) * (1.0 - hemi) * 0.28;
   vec3 color = direct + ambient + emissive;
   color *= viewT;
   gl_FragColor = vec4(max(color, vec3(0.0)), 1.0);
