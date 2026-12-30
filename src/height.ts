@@ -145,6 +145,7 @@ export function makeHeight(seedHash: number, g: Geology): HeightFn {
 
     h += g.lift
     h += noise.noise(x * 14, y * 14, z * 14) * g.micro
+    if (h > 0) h = 8 * Math.tanh(h / 8)
     return h
   }
 }

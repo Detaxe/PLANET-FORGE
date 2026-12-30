@@ -63,7 +63,9 @@ void main() {
   float sunDot = dot(rd, uSunDir);
   float disc = smoothstep(0.99955, 0.99986, sunDot);
   float glow = pow(max(sunDot, 0.0), 1400.0);
-  vec3 sunCol = vec3(1.0, 0.975, 0.92) * (disc * 9.0 + glow * 1.4);
+  float low = clamp((0.42 - uSunDir.y) / 0.55, 0.0, 1.0);
+  vec3 sunTint = mix(vec3(1.0, 0.975, 0.92), vec3(1.0, 0.62, 0.32), low);
+  vec3 sunCol = sunTint * (disc * 9.0 + glow * 1.4);
   if (uHasMoon > 0.5) {
     vec3 toMoon = uMoonPos - cameraPosition;
     float md = length(toMoon);

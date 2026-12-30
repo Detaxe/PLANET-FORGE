@@ -45,8 +45,8 @@ function detectQuality(gl: WebGLRenderingContext): Quality {
   const software = /swiftshader|llvmpipe|softpipe|lavapipe/i.test(name)
   if (software) {
     return {
-      seg: 24,
-      maxDepth: 4,
+      seg: 28,
+      maxDepth: 3,
       split: 3.3,
       budget: 2,
       shadow: 0,
@@ -460,8 +460,8 @@ export class Forge {
 
   frameShot(id: ShotId): ShotFrame {
     const time =
-      id === 'sunrise' ? 0.25 : id === 'sunset' ? 0.75 : id === 'wide' || id === 'eclipse' || id === 'polar' ? 0.46 : 0.36
-    const azimuth = id === 'close' ? 0.95 : id === 'coast' ? 1.15 : id === 'range' ? 0.75 : 0.55
+      id === 'sunrise' ? 0.27 : id === 'sunset' ? 0.73 : id === 'wide' || id === 'eclipse' || id === 'polar' ? 0.46 : 0.36
+    let azimuth = id === 'close' ? 0.95 : id === 'coast' ? 1.15 : id === 'range' ? 0.75 : 0.55
     const eclipse = id === 'eclipse' ? 1 : 0
     const q = this.planetGroup.quaternion
     let pos = new THREE.Vector3(72, 124, 274)
@@ -484,20 +484,18 @@ export class Forge {
       target.set(0, 0, 0)
     } else if (id === 'sunrise' || id === 'sunset') {
       const sun = new THREE.Vector3(...sunDirection(time, azimuth)).normalize()
-      const side = new THREE.Vector3().crossVectors(sun, new THREE.Vector3(0, 1, 0))
-      if (side.lengthSq() < 1e-4) side.set(1, 0, 0)
-      side.normalize()
-      const local = side.clone().applyQuaternion(q.clone().invert())
-      const ground = Math.max(0, this.height(local.x, local.y, local.z))
-      const surface = side.clone().multiplyScalar(PLANET_RADIUS + ground)
-      const toSun = sun.clone().addScaledVector(side, -sun.dot(side)).normalize()
-      pos = surface.clone().addScaledVector(side, 24)
-      target = surface.clone().addScaledVector(toSun, 90).addScaledVector(side, 1.5)
+      const stand = this.terminatorLand(sun, q)
+      const surface = stand.dir.clone().multiplyScalar(PLANET_RADIUS + stand.ground)
+      const toSun = sun.clone().addScaledVector(stand.dir, -sun.dot(stand.dir)).normalize()
+      pos = surface.clone().addScaledVector(stand.dir, 42).addScaledVector(toSun, -36)
+      target = surface.clone().addScaledVector(toSun, 64).addScaledVector(stand.dir, 6)
     } else {
-      const feature = id === 'coast' ? this.planet.features.coast : id === 'horizon' ? this.planet.features.coast : this.planet.features.range
-      const altitude = id === 'horizon' ? 16 : id === 'close' ? 22 : id === 'coast' ? 28 : 36
-      const ahead = id === 'horizon' ? 42 : id === 'close' ? 22 : 36
-      const placed = this.place(this.worldDir(feature), altitude, ahead, id === 'horizon' ? 5 : 2)
+      const feature = id === 'coast' || id === 'horizon' ? this.planet.features.coast : this.planet.features.range
+      const world = this.worldDir(feature)
+      azimuth = Math.atan2(world.x, world.z)
+      const altitude = id === 'horizon' ? 28 : id === 'close' ? 34 : id === 'coast' ? 32 : 40
+      const ahead = id === 'horizon' ? 64 : id === 'close' ? 46 : 42
+      const placed = this.place(world, altitude, ahead, id === 'horizon' ? 8 : 4)
       pos = placed.pos
       target = placed.target
     }
@@ -512,6 +510,24 @@ export class Forge {
 
   exportStill() {
     this.exportQueued = true
+  }
+
+  private terminatorLand(sun: THREE.Vector3, q: THREE.Quaternion) {
+    const side = new THREE.Vector3().crossVectors(sun, new THREE.Vector3(0, 1, 0))
+    if (side.lengthSq() < 1e-4) side.set(1, 0, 0)
+    side.normalize()
+    let best = side.clone()
+    let bestGround = -1e9
+    for (const sign of [-1, 1]) {
+      const dir = side.clone().multiplyScalar(sign * 0.78).addScaledVector(sun, 0.46).normalize()
+      const local = dir.clone().applyQuaternion(q.clone().invert())
+      const ground = this.height(local.x, local.y, local.z)
+      if (ground > bestGround) {
+        bestGround = ground
+        best = dir
+      }
+    }
+    return { dir: best, ground: Math.max(0, bestGround) }
   }
 
   private place(worldRadial: THREE.Vector3, altitude: number, lookAhead: number, drop: number) {
@@ -712,7 +728,7 @@ export class Forge {
   }
 
   private frame() {
-    const dt = Math.min(0.05, this.clock.getDelta())
+    const dt = Math.min(0.25, this.clock.getDelta())
     if (this.exportQueued && this.planet) {
       this.exportQueued = false
       const [ew, eh] = this.quality.exportSize
@@ -757,6 +773,12 @@ export class Forge {
       this.u.sunDir.value.copy(this.sun)
       this.sunLocal.copy(this.sun).applyQuaternion(this.planetGroup.quaternion.clone().invert())
       this.u.sunLocal.value.copy(this.sunLocal)
+      const low = THREE.MathUtils.clamp((0.42 - this.sun.y) / 0.55, 0, 1)
+      ;(this.u.sunColor.value as THREE.Vector3).set(
+        1,
+        THREE.MathUtils.lerp(0.97, 0.62, low),
+        THREE.MathUtils.lerp(0.92, 0.34, low),
+      )
       const air = grade.air
       this.u.betaR.value.set(planet.atmo.betaR[0] * air, planet.atmo.betaR[1] * air, planet.atmo.betaR[2] * air)
       this.u.betaM.value.set(planet.atmo.betaM[0] * air, planet.atmo.betaM[1] * air, planet.atmo.betaM[2] * air)
@@ -798,8 +820,7 @@ export class Forge {
     this.rig.camera.position.copy(this.rig.pos)
     const localCam = this.rig.camera.position.clone()
     this.planetGroup.worldToLocal(localCam)
-    const altitude = localCam.length() || 1
-    const ground = this.height(localCam.x / altitude, localCam.y / altitude, localCam.z / altitude)
+    const ground = this.nearbyHeight(localCam)
     this.keepOutside(ground)
     this.rig.camera.position.copy(this.rig.pos)
     this.rig.camera.lookAt(this.rig.target)
@@ -846,6 +867,22 @@ export class Forge {
     this.passMesh.material = this.gradeMat
     this.renderer.setRenderTarget(null)
     this.renderer.render(this.passScene, this.passCam)
+  }
+
+  private nearbyHeight(localCam: THREE.Vector3) {
+    const len = localCam.length() || 1
+    const dir = localCam.clone().multiplyScalar(1 / len)
+    let h = this.height(dir.x, dir.y, dir.z)
+    const up = Math.abs(dir.y) > 0.92 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)
+    const t = new THREE.Vector3().crossVectors(dir, up).normalize()
+    const b = new THREE.Vector3().crossVectors(dir, t)
+    for (const axis of [t, b]) {
+      for (const sign of [-1, 1]) {
+        const p = dir.clone().addScaledVector(axis, 0.05 * sign).normalize()
+        h = Math.max(h, this.height(p.x, p.y, p.z))
+      }
+    }
+    return h
   }
 
   private keepOutside(ground: number) {
